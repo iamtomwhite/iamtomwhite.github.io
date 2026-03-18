@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hook Competitive Landscape</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #111827; color: #F9FAFB; padding: 32px; }
+  .container { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .subtitle { font-size: 14px; color: #9CA3AF; margin: 6px 0 0; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 12px; align-items: center; }
+  .filter-label { font-size: 12px; color: #6B7280; font-weight: 600; margin-right: 4px; }
+  .filter-label.ml { margin-left: 12px; }
+  .cat-btn, .threat-btn { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .cat-btn.inactive { opacity: 0.4; }
+  .chart-wrap { background: #1F2937; border-radius: 16px; padding: 20px; border: 1px solid #374151; position: relative; }
+  .tooltip { position: fixed; background: #1F2937; color: #F9FAFB; border-radius: 10px; padding: 14px 18px; max-width: 320px; z-index: 50; box-shadow: 0 8px 30px rgba(0,0,0,0.35); font-size: 13px; line-height: 1.5; pointer-events: none; display: none; }
+  .tooltip.visible { display: block; }
+  .tooltip-name { font-weight: 700; font-size: 15px; }
+  .tooltip-badge { margin-left: 8px; font-size: 11px; padding: 2px 8px; border-radius: 20px; color: #fff; }
+  .tooltip-cat { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin: 4px 0 6px; }
+  .tooltip-intel { color: #D1D5DB; font-size: 12.5px; }
+  .insights { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .insight-card { background: #1F2937; border-radius: 12px; padding: 18px; border: 1px solid #374151; }
+  .insight-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .insight-card p { font-size: 12.5px; color: #D1D5DB; line-height: 1.7; }
+  .losses { margin-top: 20px; background: #1F2937; border-radius: 12px; padding: 18px; border: 1px solid #DC2626; }
+  .losses h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #EF4444; }
+  .losses-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .loss-card { background: #111827; border-radius: 8px; padding: 12px; }
+  .loss-to { font-size: 13px; font-weight: 700; color: #EF4444; }
+  .loss-account { font-size: 12px; color: #9CA3AF; }
+  .loss-note { font-size: 11px; color: #6B7280; margin-top: 4px; }
+  .footer { margin-top: 16px; font-size: 11px; color: #4B5563; text-align: center; }
+  svg text { user-select: none; }
+  .dot { cursor: pointer; transition: opacity 0.15s; }
+  .dot.dimmed circle { opacity: 0.2; }
+  .dot.dimmed text { opacity: 0.2; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Hook Competitive Landscape</h1>
+  <p class="subtitle">35 competitors from #competition channel — last 6 months of team intel</p>
+
+  <div class="filters">
+    <span class="filter-label">CATEGORY</span>
+    <button class="cat-btn" data-cat="CS Platform" style="border:2px solid #DC2626;background:#EF4444;color:#fff" onclick="toggleCat(this)">CS Platform</button>
+    <button class="cat-btn" data-cat="AI-First CS" style="border:2px solid #D97706;background:#F59E0B;color:#fff" onclick="toggleCat(this)">AI-First CS</button>
+    <button class="cat-btn" data-cat="Revenue Intel" style="border:2px solid #7C3AED;background:#8B5CF6;color:#fff" onclick="toggleCat(this)">Revenue Intel</button>
+    <button class="cat-btn" data-cat="AI Agents" style="border:2px solid #2563EB;background:#3B82F6;color:#fff" onclick="toggleCat(this)">AI Agents</button>
+    <button class="cat-btn" data-cat="Adjacent" style="border:2px solid #4B5563;background:#6B7280;color:#fff" onclick="toggleCat(this)">Adjacent</button>
+    <span class="filter-label ml">THREAT</span>
+    <button class="threat-btn" data-threat="all" style="border:2px solid #F9FAFB;background:#374151;color:#F9FAFB" onclick="setThreat(this)">All</button>
+    <button class="threat-btn" data-threat="high" style="border:2px solid #374151;background:transparent;color:#6B7280" onclick="setThreat(this)">High</button>
+    <button class="threat-btn" data-threat="medium" style="border:2px solid #374151;background:transparent;color:#6B7280" onclick="setThreat(this)">Medium</button>
+    <button class="threat-btn" data-threat="low" style="border:2px solid #374151;background:transparent;color:#6B7280" onclick="setThreat(this)">Low</button>
+  </div>
+
+  <div class="chart-wrap">
+    <svg id="chart" width="700" height="500" viewBox="0 0 700 500" style="display:block;width:100%;height:auto"></svg>
+  </div>
+
+  <div class="tooltip" id="tooltip">
+    <div><span class="tooltip-name" id="tt-name"></span><span class="tooltip-badge" id="tt-badge"></span></div>
+    <div class="tooltip-cat" id="tt-cat"></div>
+    <div class="tooltip-intel"><strong style="color:#F9FAFB">Team intel:</strong> <span id="tt-slack"></span></div>
+  </div>
+
+  <div class="insights">
+    <div class="insight-card"><h3 style="color:#EF4444">Direct Threats</h3><p><strong>Gainsight</strong> remains the 800lb gorilla — full platform but weaker AI/ML. <strong>QuadSci</strong> is winning deals with aggressive free trials ($200k quoted at Agiloft). <strong>FunnelStory</strong> took a deal from Sophie. <strong>ChurnZero</strong> launched agentic AI but team says "no ML" — feels basic.</p></div>
+    <div class="insight-card"><h3 style="color:#10B981">Hook's Advantage</h3><p>Hook sits uniquely in the <strong>top-right quadrant</strong> — combining genuine ML/AI sophistication with broad CS platform capabilities. Most competitors are either full platforms with weak AI (Gainsight, Totango) or AI-first with narrow scope (QuadSci, Dust). Hook does both.</p></div>
+    <div class="insight-card"><h3 style="color:#F59E0B">Watch List</h3><p><strong>Pendo</strong> is moving into churn/health — lost Emburse via frwrd.ai (Pendo-based). <strong>Totango</strong> rebranding to Unison with new CEO — unclear direction. <strong>Velaris</strong> and <strong>Vitally</strong> both on the radar with prospects showing pain.</p></div>
+    <div class="insight-card"><h3 style="color:#3B82F6">Adjacent Movers</h3><p>General AI agent platforms (<strong>Dust</strong>, <strong>Relevance AI</strong>) could become threats if they build CS-specific features. <strong>Attention</strong> bridging revenue intel and CS — Riot evaluating alongside Vitally.</p></div>
+  </div>
+
+  <div class="losses">
+    <h3>Deals Lost (Last 6 Months)</h3>
+    <div class="losses-grid">
+      <div class="loss-card"><div class="loss-to">Lost to QuadSci</div><div class="loss-account">Agiloft</div><div class="loss-note">Free trial, $200k quoted</div></div>
+      <div class="loss-card"><div class="loss-to">Lost to FunnelStory</div><div class="loss-note">Sophie's deal</div></div>
+      <div class="loss-card"><div class="loss-to">Lost to Frwrd.ai</div><div class="loss-account">Emburse</div><div class="loss-note">Pendo-based, 'no AI'</div></div>
+    </div>
+  </div>
+
+  <div class="footer">Data sourced from Hook #competition Slack channel — Sep 2025 to Mar 2026. Hover over any dot for team intel.</div>
+</div>
+
+<script>
+const competitors = [
+  { name:"Gainsight", x:95, y:60, threat:"high", cat:"CS Platform", slack:"Full demo shared by Sam. Also building 'Atlas' for phone calls.", date:"Jan 2026" },
+  { name:"ChurnZero", x:80, y:45, threat:"high", cat:"CS Platform", slack:"Launched agentic AI teammates — credit-based agents. Team says 'no ML' and 'feel basic compared to what we're building'.", date:"Oct 2025" },
+  { name:"Totango", x:85, y:35, threat:"high", cat:"CS Platform", slack:"New CEO, rebranding to 'Unison'. Charlie says 'Totango only in name'. Catalyst AI is 'garbage — only ingests CRM'.", date:"Mar 2026" },
+  { name:"Vitally", x:72, y:42, threat:"high", cat:"CS Platform", slack:"Prospect gave us a demo showing headaches with Vitally. Riot using it alongside Attention.", date:"Sep 2025" },
+  { name:"Velaris", x:65, y:55, threat:"high", cat:"CS Platform", slack:"Charlie flagged — 'pretty sure on our radar'.", date:"Sep 2025" },
+  { name:"ClientSuccess", x:70, y:30, threat:"medium", cat:"CS Platform", slack:"Metacompliance used to use them.", date:"Dec 2025" },
+  { name:"Catalyst", x:75, y:32, threat:"medium", cat:"CS Platform", slack:"Sophie shared reverse demo. AI described as 'garbage — only ingests CRM'.", date:"Sep 2025" },
+  { name:"QuadSci", x:40, y:75, threat:"high", cat:"AI-First CS", slack:"Lost Agiloft to them — they offered FREE TRIAL. Quoted $200k. Major competitive threat.", date:"Dec 2025" },
+  { name:"FunnelStory", x:45, y:65, threat:"high", cat:"AI-First CS", slack:"Sophie lost a deal to FunnelStory.", date:"Dec 2025" },
+  { name:"Frwrd", x:35, y:50, threat:"medium", cat:"AI-First CS", slack:"Lost Emburse to them. Joe says they 'just look at Pendo data' — 'no AI, poor indicator of churn'.", date:"Oct 2025" },
+  { name:"Alysio", x:35, y:70, threat:"medium", cat:"AI-First CS", slack:"Shared by Charlie.", date:"Mar 2026" },
+  { name:"Tingono", x:30, y:45, threat:"low", cat:"AI-First CS", slack:"Oliver says 'only structured data'. Customers are advisors/investors, not CS teams.", date:"Oct 2025" },
+  { name:"Statisfy", x:45, y:40, threat:"medium", cat:"AI-First CS", slack:"Charlie flagged — 'pretty sure on our radar'.", date:"Sep 2025" },
+  { name:"Attention", x:55, y:58, threat:"medium", cat:"Revenue Intel", slack:"Has a CS solution. Riot looking at it. Used alongside Vitally.", date:"Feb 2026" },
+  { name:"Magnify", x:50, y:48, threat:"medium", cat:"Revenue Intel", slack:"Shared by Charlie.", date:"Jan 2026" },
+  { name:"Revenue Labs", x:40, y:35, threat:"low", cat:"Revenue Intel", slack:"Joe shared — CS solution focus.", date:"Oct 2025" },
+  { name:"Momentum", x:30, y:30, threat:"low", cat:"Revenue Intel", slack:"ABM / sales engagement focused.", date:"Oct 2025" },
+  { name:"Dust", x:15, y:80, threat:"low", cat:"AI Agents", slack:"Sophie shared — general AI agent builder, not CS-specific.", date:"Mar 2026" },
+  { name:"Relevance AI", x:18, y:72, threat:"low", cat:"AI Agents", slack:"General AI agent platform.", date:"Dec 2025" },
+  { name:"Motley", x:20, y:65, threat:"low", cat:"AI Agents", slack:"Helena shared.", date:"Nov 2025" },
+  { name:"Abacus AI", x:15, y:60, threat:"low", cat:"AI Agents", slack:"Sophie says they 'failed in 4th' (presumably fundraising round).", date:"Nov 2025" },
+  { name:"Trig", x:25, y:58, threat:"low", cat:"AI Agents", slack:"Formerly Pavlov. Natalie shared.", date:"Oct 2025" },
+  { name:"Pendo", x:60, y:38, threat:"medium", cat:"Adjacent", slack:"Building predict/churn/health features. Lost Emburse to frwrd.ai (Pendo-based). Moving into Hook's space.", date:"Oct 2025" },
+  { name:"GuideCX", x:55, y:15, threat:"low", cat:"Adjacent", slack:"Charlie says 'onboarding focused, not a threat'.", date:"Oct 2025" },
+  { name:"Hiver", x:45, y:20, threat:"low", cat:"Adjacent", slack:"Support inbox tool.", date:"Sep 2025" },
+  { name:"UnitQ", x:35, y:25, threat:"low", cat:"Adjacent", slack:"Customer feedback analytics.", date:"Sep 2025" },
+  { name:"Sturdy", x:30, y:38, threat:"low", cat:"Adjacent", slack:"Conversation intelligence.", date:"Sep 2025" },
+  { name:"Cast.app", x:50, y:52, threat:"low", cat:"Adjacent", slack:"Digital CS / scaled engagement.", date:"Sep 2025" },
+  { name:"Quad.chat", x:22, y:40, threat:"low", cat:"Adjacent", slack:"CCO told Helena they use it.", date:"Nov 2025" },
+  { name:"BackEngine", x:20, y:50, threat:"low", cat:"Adjacent", slack:"Prospect said 'HookChat is similar'.", date:"Mar 2026" },
+  { name:"Korl", x:42, y:28, threat:"low", cat:"Adjacent", slack:"Tash shared.", date:"Feb 2026" },
+  { name:"Sonora", x:38, y:22, threat:"low", cat:"Adjacent", slack:"Natalie shared.", date:"Feb 2026" },
+  { name:"Lumopath", x:28, y:42, threat:"low", cat:"Adjacent", slack:"Action items focused.", date:"Mar 2026" },
+  { name:"Sylvan Labs", x:25, y:32, threat:"low", cat:"Adjacent", slack:"Carson says 'aesthetic website'.", date:"Feb 2026" },
+  { name:"HashQ", x:32, y:55, threat:"low", cat:"Adjacent", slack:"Tash shared.", date:"Sep 2025" },
+];
+
+const HOOK = { x:62, y:78 };
+const catColors = { "CS Platform":{ bg:"#EF4444", ring:"#DC2626" }, "AI-First CS":{ bg:"#F59E0B", ring:"#D97706" }, "Revenue Intel":{ bg:"#8B5CF6", ring:"#7C3AED" }, "AI Agents":{ bg:"#3B82F6", ring:"#2563EB" }, "Adjacent":{ bg:"#6B7280", ring:"#4B5563" } };
+const threatR = { high:18, medium:13, low:9 };
+const threatBadge = { high:"#DC2626", medium:"#D97706", low:"#4B5563" };
+
+const PAD = { top:40, right:30, bottom:50, left:50 };
+const W = 700, H = 500;
+const sx = v => PAD.left + (v/100) * (W - PAD.left - PAD.right);
+const sy = v => H - PAD.bottom - (v/100) * (H - PAD.top - PAD.bottom);
+
+let activeCats = { "CS Platform":true, "AI-First CS":true, "Revenue Intel":true, "AI Agents":true, "Adjacent":true };
+let activeThreat = "all";
+let hoveredName = null;
+
+function ns(tag) { return document.createElementNS("http://www.w3.org/2000/svg", tag); }
+
+function render() {
+  const svg = document.getElementById("chart");
+  svg.innerHTML = "";
+
+  // Grid
+  [0,25,50,75,100].forEach(v => {
+    let l1 = ns("line"); l1.setAttribute("x1",sx(v)); l1.setAttribute("y1",PAD.top); l1.setAttribute("x2",sx(v)); l1.setAttribute("y2",H-PAD.bottom); l1.setAttribute("stroke","#374151"); l1.setAttribute("stroke-width","0.5"); svg.appendChild(l1);
+    let l2 = ns("line"); l2.setAttribute("x1",PAD.left); l2.setAttribute("y1",sy(v)); l2.setAttribute("x2",W-PAD.right); l2.setAttribute("y2",sy(v)); l2.setAttribute("stroke","#374151"); l2.setAttribute("stroke-width","0.5"); svg.appendChild(l2);
+  });
+
+  // Axis labels
+  let xLabel = ns("text"); xLabel.setAttribute("x",W/2); xLabel.setAttribute("y",H-8); xLabel.setAttribute("text-anchor","middle"); xLabel.setAttribute("fill","#6B7280"); xLabel.setAttribute("font-size","12"); xLabel.setAttribute("font-weight","600"); xLabel.textContent = "CS Platform Breadth →"; svg.appendChild(xLabel);
+  let yLabel = ns("text"); yLabel.setAttribute("x","14"); yLabel.setAttribute("y",H/2); yLabel.setAttribute("text-anchor","middle"); yLabel.setAttribute("fill","#6B7280"); yLabel.setAttribute("font-size","12"); yLabel.setAttribute("font-weight","600"); yLabel.setAttribute("transform",`rotate(-90,14,${H/2})`); yLabel.textContent = "AI / ML Sophistication →"; svg.appendChild(yLabel);
+
+  // Quadrant labels
+  [["AI TOOLS",18,88],["HOOK'S ZONE",70,88],["LEGACY CS",70,12],["POINT SOLUTIONS",18,12]].forEach(([t,qx,qy]) => {
+    let q = ns("text"); q.setAttribute("x",sx(qx)); q.setAttribute("y",sy(qy)); q.setAttribute("fill","#374151"); q.setAttribute("font-size","11"); q.setAttribute("font-weight","700"); q.textContent = t; svg.appendChild(q);
+  });
+
+  // Hook zone
+  let rect = ns("rect"); rect.setAttribute("x",sx(48)); rect.setAttribute("y",sy(92)); rect.setAttribute("width",sx(82)-sx(48)); rect.setAttribute("height",sy(58)-sy(92)); rect.setAttribute("rx","12"); rect.setAttribute("fill","#10B981"); rect.setAttribute("opacity","0.08"); rect.setAttribute("stroke","#10B981"); rect.setAttribute("stroke-width","1.5"); rect.setAttribute("stroke-dasharray","6 3"); svg.appendChild(rect);
+
+  // Competitors
+  competitors.forEach(c => {
+    const show = activeCats[c.cat] && (activeThreat === "all" || c.threat === activeThreat);
+    if (!show) return;
+    const col = catColors[c.cat];
+    const r = threatR[c.threat];
+    const dimmed = hoveredName && hoveredName !== c.name;
+
+    let g = ns("g"); g.style.cursor = "pointer";
+
+    let glow = ns("circle"); glow.setAttribute("cx",sx(c.x)); glow.setAttribute("cy",sy(c.y)); glow.setAttribute("r",r+3); glow.setAttribute("fill",col.bg); glow.setAttribute("opacity", dimmed ? "0.05" : "0.15"); g.appendChild(glow);
+
+    let dot = ns("circle"); dot.setAttribute("cx",sx(c.x)); dot.setAttribute("cy",sy(c.y)); dot.setAttribute("r",r); dot.setAttribute("fill",col.bg); dot.setAttribute("stroke", hoveredName===c.name ? "#F9FAFB" : col.ring); dot.setAttribute("stroke-width", hoveredName===c.name ? "2.5" : "1.5"); dot.setAttribute("opacity", dimmed ? "0.2" : "0.9"); g.appendChild(dot);
+
+    if (c.threat === "high" || (c.threat === "medium" && r >= 12)) {
+      let label = ns("text"); label.setAttribute("x",sx(c.x)); label.setAttribute("y",sy(c.y)-r-5); label.setAttribute("text-anchor","middle"); label.setAttribute("fill", dimmed ? "#4B5563" : "#D1D5DB"); label.setAttribute("font-size","10"); label.setAttribute("font-weight","600"); label.textContent = c.name; g.appendChild(label);
+    }
+
+    g.addEventListener("mouseenter", e => { hoveredName = c.name; showTooltip(c, e); render(); });
+    g.addEventListener("mousemove", e => showTooltip(c, e));
+    g.addEventListener("mouseleave", () => { hoveredName = null; hideTooltip(); render(); });
+    svg.appendChild(g);
+  });
+
+  // Hook
+  let hg = ns("g");
+  let h1 = ns("circle"); h1.setAttribute("cx",sx(HOOK.x)); h1.setAttribute("cy",sy(HOOK.y)); h1.setAttribute("r","24"); h1.setAttribute("fill","#10B981"); h1.setAttribute("opacity","0.15"); hg.appendChild(h1);
+  let h2 = ns("circle"); h2.setAttribute("cx",sx(HOOK.x)); h2.setAttribute("cy",sy(HOOK.y)); h2.setAttribute("r","16"); h2.setAttribute("fill","#10B981"); h2.setAttribute("stroke","#059669"); h2.setAttribute("stroke-width","2.5"); hg.appendChild(h2);
+  let ht = ns("text"); ht.setAttribute("x",sx(HOOK.x)); ht.setAttribute("y",sy(HOOK.y)+4); ht.setAttribute("text-anchor","middle"); ht.setAttribute("fill","#fff"); ht.setAttribute("font-size","11"); ht.setAttribute("font-weight","800"); ht.textContent = "HOOK"; hg.appendChild(ht);
+  svg.appendChild(hg);
+}
+
+function showTooltip(c, e) {
+  const tt = document.getElementById("tooltip");
+  const col = catColors[c.cat];
+  tt.style.left = (e.clientX + 16) + "px";
+  tt.style.top = (e.clientY - 8) + "px";
+  tt.style.borderColor = col.ring;
+  tt.classList.add("visible");
+  document.getElementById("tt-name").textContent = c.name;
+  const badge = document.getElementById("tt-badge");
+  badge.textContent = c.threat + " threat";
+  badge.style.background = threatBadge[c.threat];
+  const cat = document.getElementById("tt-cat");
+  cat.textContent = c.cat + " — " + c.date;
+  cat.style.color = col.ring;
+  document.getElementById("tt-slack").textContent = c.slack;
+}
+function hideTooltip() { document.getElementById("tooltip").classList.remove("visible"); }
+
+function toggleCat(btn) {
+  const cat = btn.dataset.cat;
+  activeCats[cat] = !activeCats[cat];
+  const col = catColors[cat];
+  if (activeCats[cat]) { btn.style.background = col.bg; btn.style.color = "#fff"; btn.classList.remove("inactive"); }
+  else { btn.style.background = "transparent"; btn.style.color = col.ring; btn.classList.add("inactive"); }
+  render();
+}
+
+function setThreat(btn) {
+  activeThreat = btn.dataset.threat;
+  document.querySelectorAll(".threat-btn").forEach(b => {
+    if (b === btn) { b.style.borderColor = "#F9FAFB"; b.style.background = "#374151"; b.style.color = "#F9FAFB"; }
+    else { b.style.borderColor = "#374151"; b.style.background = "transparent"; b.style.color = "#6B7280"; }
+  });
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
